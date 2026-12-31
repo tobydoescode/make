@@ -16,6 +16,11 @@
 # superproject (git add <submodule>), so the consumer only has to commit it.
 # Nothing is committed for you: upgrading stays a deliberate, reviewable step.
 #
+# When REF is a tag it is also recorded as the submodule's `branch` in the
+# superproject's .gitmodules, and that file is staged too. Renovate follows release
+# tags for a submodule only when .gitmodules names the current tag this way. Any
+# other REF, and no REF, leave .gitmodules alone.
+#
 # Usage from the consumer's repo root:
 #   make makefile-update              # latest on the default branch
 #   make makefile-update REF=v1.1.0   # pin to a released tag
@@ -60,6 +65,11 @@ makefile-update:
 	newsha=$$(git -C "$$sub" rev-parse --short HEAD); \
 	echo "  submodule now at $$newsha"; \
 	super=$$(git -C "$$sub" rev-parse --show-superproject-working-tree 2>/dev/null); \
+	if [ -n "$$super" ] && [ -n "$(REF)" ] && git -C "$$sub" rev-parse -q --verify "refs/tags/$(REF)" >/dev/null; then \
+		echo "  recording tag $(REF) in .gitmodules"; \
+		git -C "$$super" submodule set-branch --branch "$(REF)" -- "$${sub#$$super/}"; \
+		git -C "$$super" add .gitmodules; \
+	fi; \
 	if [ -n "$$super" ] && git -C "$$super" add "$$sub" 2>/dev/null; then \
 		$(call _success,staged the submodule pointer in $$super: review and commit it); \
 	else \

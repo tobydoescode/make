@@ -48,6 +48,13 @@ def staged(consumer):
     return git("diff", "--cached", "--name-only", cwd=consumer).split()
 
 
+def recorded_tag(consumer):
+    """The `branch` .gitmodules records for the submodule, or "" when it records none."""
+    listing = git("config", "-f", ".gitmodules", "--list", cwd=consumer)
+    values = dict(line.split("=", 1) for line in listing.splitlines())
+    return values.get("submodule..make.branch", "")
+
+
 def test_ref_checks_out_that_version_and_stages_the_pointer(vendored):
     consumer, commits = vendored
 
@@ -55,8 +62,40 @@ def test_ref_checks_out_that_version_and_stages_the_pointer(vendored):
 
     assert result.returncode == 0, result.stdout
     assert git("rev-parse", "HEAD", cwd=consumer / ".make") == commits["v1.1.0"]
-    assert staged(consumer) == [".make"]
+    assert staged(consumer) == [".gitmodules", ".make"]
     assert "review and commit it" in result.stdout
+
+
+def test_a_tag_is_recorded_in_gitmodules_for_renovate_to_follow(vendored):
+    # Renovate follows release tags for a submodule only when .gitmodules names the
+    # current tag as its branch.
+    consumer, _ = vendored
+    assert recorded_tag(consumer) == ""
+
+    make("makefile-update", "REF=v1.1.0", cwd=consumer)
+
+    assert recorded_tag(consumer) == "v1.1.0"
+
+
+def test_a_recorded_tag_is_replaced_by_the_new_one(vendored):
+    consumer, _ = vendored
+    make("makefile-update", "REF=v1.0.0", cwd=consumer)
+    assert recorded_tag(consumer) == "v1.0.0"
+
+    make("makefile-update", "REF=v1.1.0", cwd=consumer)
+
+    assert recorded_tag(consumer) == "v1.1.0"
+
+
+def test_a_ref_that_is_not_a_tag_leaves_gitmodules_alone(vendored):
+    consumer, commits = vendored
+
+    result = make("makefile-update", f"REF={commits['latest']}", cwd=consumer)
+
+    assert result.returncode == 0, result.stdout
+    assert git("rev-parse", "HEAD", cwd=consumer / ".make") == commits["latest"]
+    assert recorded_tag(consumer) == ""
+    assert staged(consumer) == [".make"]
 
 
 def test_without_ref_moves_to_the_tip_of_the_default_branch(vendored):
@@ -68,6 +107,7 @@ def test_without_ref_moves_to_the_tip_of_the_default_branch(vendored):
     assert "no REF given" in result.stdout
     assert git("rev-parse", "HEAD", cwd=consumer / ".make") == commits["latest"]
     assert staged(consumer) == [".make"]
+    assert recorded_tag(consumer) == ""
 
 
 def test_nothing_is_committed_for_the_consumer(vendored):
@@ -87,6 +127,7 @@ def test_unknown_ref_fails_and_stages_nothing(vendored):
     assert result.returncode == 2, result.stdout
     assert git("rev-parse", "HEAD", cwd=consumer / ".make") == commits["v1.0.0"]
     assert staged(consumer) == []
+    assert recorded_tag(consumer) == ""
 
 
 def test_picks_up_versions_published_after_the_submodule_was_added(vendored, tmp_path):

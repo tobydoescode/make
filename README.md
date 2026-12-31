@@ -18,10 +18,20 @@ Vendor the library as a submodule at `.make`:
 
 ```bash
 git submodule add https://github.com/tobydoescode/make .make
-git -C .make checkout v0.1.0   # pin to a release
+git -C .make checkout v0.2.0                    # pin to a release
+git submodule set-branch --branch v0.2.0 .make  # record the tag, for Renovate
 git add .gitmodules .make
 git commit -m "chore: vendor the make library"
 ```
+
+The third command writes `branch = v0.2.0` into `.gitmodules`. Renovate follows release tags
+for a submodule only when the current tag is recorded there; without it, Renovate follows the
+tip of the default branch and proposes every commit. Its submodule manager is off by default:
+the `default` preset in
+[tobydoescode/renovate-config](https://github.com/tobydoescode/renovate-config) turns it on.
+
+With a tag recorded, `git submodule update --remote` no longer works for this submodule,
+because git expects a branch there. Use `make makefile-update` instead.
 
 In an existing clone of a repository that already vendors it:
 
@@ -94,6 +104,10 @@ line: `make check-tools TOOLS="uv ruff"`.
 and stages the new pointer in the repository that vendors it. It commits nothing: review the
 staged change and commit it yourself.
 
+When `REF` is a tag, the tag is also recorded in `.gitmodules` and that file is staged too, so
+the recorded tag and the checkout never disagree. Any other `REF`, and no `REF`, leave
+`.gitmodules` alone.
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `REF` | none | The tag, branch or commit to check out. Without it, the tip of the default branch. |
@@ -121,7 +135,7 @@ unescaped double quote.
 ## Requirements
 
 - GNU Make 3.81 or later. The Make that ships with macOS works.
-- bash 3.2 or later, and git.
+- bash 3.2 or later, and git 2.22 or later.
 - `pre-commit`, only for `git-clone-init` in a repository that has a pre-commit config.
 
 ## Development
