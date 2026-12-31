@@ -1,0 +1,30 @@
+---
+name: test
+
+# On main the release workflow calls this one, so it is not triggered by pushes itself.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      # The markdownlint and Renovate validator hooks run on Node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - run: make test
+
+      # The same hooks as a local commit runs, over every file. pre-commit downloads
+      # Renovate for its validator, which takes about half a minute.
+      - name: Run the hooks
+        run: uv run --locked pre-commit run --all-files

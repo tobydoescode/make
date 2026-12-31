@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>tobydoescode/renovate-config//presets/default#v0.2.0",
+    "github>tobydoescode/renovate-config//presets/python#v0.2.0"
+  ],
+  "pre-commit": {
+    "enabled": true
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["on monday"]
+  },
+  "pep621": {
+    "rangeStrategy": "update-lockfile"
+  },
+  "customManagers": [
+    {
+      "description": "npm packages the release workflow runs through 'npx -p name@version'.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "\\s-p\\s+(?<depName>(?:@[^/\\s]+/)?[^@\\s]+)@(?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "npm"
+    }
+  ]
+}
