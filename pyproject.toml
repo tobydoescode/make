@@ -1,0 +1,11 @@
+[project]
+name = "make"
+version = "0.0.0"
+description = "Shared Make (.mk) task sets, vendored as a git submodule and included."
+requires-python = ">=3.15"
+
+[dependency-groups]
+dev = ["pre-commit>=4", "pytest>=9"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

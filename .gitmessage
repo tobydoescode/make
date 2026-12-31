@@ -1,0 +1,36 @@
+# <type>: <subject>
+#
+# <body>
+#
+# <footer>
+
+# --- COMMIT GUIDELINES ---
+#
+# Types:
+#   feat     - New feature
+#   fix      - Bug fix
+#   docs     - Documentation changes
+#   style    - Code style (formatting, whitespace)
+#   refactor - Code refactoring
+#   perf     - Performance improvements
+#   test     - Test changes
+#   chore    - Build/tooling changes
+#   ci       - CI/CD changes
+#   revert   - Revert previous commit
+#
+# Rules:
+#   - Header: max 72 characters
+#   - Subject: lowercase, no period at end
+#   - Body: explain what and why (optional)
+#   - Footer: breaking changes, issue refs (optional)
+#   - Footer lines: max 100 characters
+#
+# Examples:
+#   feat: add user authentication
+#   fix: resolve memory leak in parser
+#   docs: update installation guide
+#
+# Breaking changes:
+#   feat: redesign API endpoints
+#
+#   BREAKING CHANGE: API endpoints now use /v2/ prefix
